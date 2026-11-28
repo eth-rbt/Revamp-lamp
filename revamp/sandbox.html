@@ -1,0 +1,68 @@
+<!doctype html>
+<meta charset="utf-8">
+<script>
+"use strict";
+let worker;
+let workerUrl;
+let channel;
+let timeout;
+
+function stop() {
+  clearTimeout(timeout);
+  worker?.terminate();
+  worker = undefined;
+  if (workerUrl) URL.revokeObjectURL(workerUrl);
+  workerUrl = undefined;
+}
+
+const source = WORKER_SOURCE_PLACEHOLDER;
+let runId;
+
+function supervise(data, limit) {
+  clearTimeout(timeout);
+  timeout = setTimeout(() => {
+    stop();
+    channel.postMessage({runId, error: "Behavior exceeded its time limit."});
+  }, limit);
+  worker.postMessage(data);
+}
+
+addEventListener("message", function connect(event) {
+  if (event.source !== parent || !event.ports[0] || event.data !== "revamp-runtime") return;
+  removeEventListener("message", connect);
+  channel = event.ports[0];
+  channel.onmessage = ({data}) => {
+    if (data.stop) {
+      stop();
+    } else if (typeof data.code === "string" && data.code.length <= 12000) {
+      stop();
+      runId = data.runId;
+      if (!source) {
+        channel.postMessage({runId, error: "Install the local behavior runtime and reload."});
+        return;
+      }
+      const currentRun = runId;
+      workerUrl = URL.createObjectURL(new Blob([source], {type: "text/javascript"}));
+      try {
+        worker = new Worker(workerUrl);
+      } catch {
+        channel.postMessage({runId, error: "This browser could not start the isolated behavior worker."});
+        return;
+      }
+      worker.onmessage = event => {
+        clearTimeout(timeout);
+        channel.postMessage({...event.data, runId: currentRun});
+      };
+      worker.onerror = event => {
+        stop();
+        channel.postMessage({runId: currentRun,
+          error: event.message || "The behavior worker stopped unexpectedly."});
+      };
+      supervise({code: data.code}, 3000);
+    } else if (worker && data.input) {
+      supervise({input: data.input}, 100);
+    }
+  };
+  channel.postMessage({connected: true});
+});
+</script>

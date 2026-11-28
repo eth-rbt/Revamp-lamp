@@ -1,0 +1,14 @@
+{
+  "name": "revamp-lamp-assets",
+  "private": true,
+  "scripts": {
+    "build:runtime": "esbuild scripts/behavior-worker.js --bundle --format=iife --target=es2022 --minify --outfile=web/vendor/behavior-worker.js"
+  },
+  "dependencies": {
+    "@jitl/quickjs-singlefile-browser-release-sync": "0.31.0",
+    "quickjs-emscripten-core": "0.31.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

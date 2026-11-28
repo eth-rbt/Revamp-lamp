@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f0">
+  <title>REVAMP Lamp · Host dashboard</title>
+  <link rel="stylesheet" href="/assets/studio.css">
+  <script type="module" src="/assets/host.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">REVAMP<span> / </span>LAMP</a>
+    <nav aria-label="Workshop"><a href="/">Playground</a><a href="/host" aria-current="page">Host dashboard</a></nav>
+    <span id="backend" class="status"><i></i><span>Locked</span></span>
+  </header>
+  <main class="shell">
+    <div class="intro"><div><p class="eyebrow">WORKSHOP CONTROL</p><h1>Host dashboard<span>.</span></h1><p class="lede">Prepare lamps, share access, and follow your workshop in real time.</p></div></div>
+    <form id="unlock" class="card unlock">
+      <label for="key">Host key</label>
+      <div><input id="key" type="password" autocomplete="off" required><button type="submit" class="primary">Unlock dashboard</button></div>
+    </form>
+    <p id="host-message" role="status"></p>
+    <section id="controls" hidden>
+      <div class="host-tools"><button id="discover" class="primary">Discover bulbs</button><button id="session">Start new session</button><button id="lock">Lock dashboard</button></div>
+      <form class="card register" id="register" hidden>
+        <h2>Register a bulb</h2>
+        <label>Bulb<select id="device" required></select></label>
+        <label>Lamp slot<select id="slot"></select></label>
+        <label id="address-label">LAN address<input id="address" placeholder="192.168.1.100"></label>
+        <button class="primary">Register bulb</button>
+      </form>
+      <div class="lamp-list" id="lamps"></div>
+    </section>
+  </main>
+  <dialog id="share">
+    <form method="dialog"><button aria-label="Close sharing dialog">Close</button></form>
+    <h2 id="share-title">Share lamp</h2>
+    <img id="qr" alt="Scan to open this lamp’s playground">
+    <a id="invite"></a>
+    <button id="copy" class="primary">Copy link</button>
+  </dialog>
+</body>
+</html>

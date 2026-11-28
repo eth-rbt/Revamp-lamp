@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f0">
+  <title>REVAMP Lamp · Playground</title>
+  <link rel="stylesheet" href="/assets/studio.css">
+  <script type="module" src="/assets/playground.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">REVAMP<span> / </span>LAMP</a>
+    <nav aria-label="Workshop"><a href="/" aria-current="page">Playground</a><a href="/host">Host dashboard</a></nav>
+    <span id="connection" class="status"><i></i><span>Preview mode</span></span>
+  </header>
+  <main class="shell">
+    <div class="intro">
+      <div><p class="eyebrow">INTERACTION STUDIO</p><h1>Lamp playground<span>.</span></h1>
+      <p class="lede">Turn your movement into light. Start with an example or describe an interaction of your own.</p></div>
+      <div class="lamp-tag"><span>WORKSHOP STATION</span><strong id="station">Practice lamp</strong></div>
+    </div>
+    <div class="workspace">
+      <section class="card camera-card" aria-labelledby="camera-heading">
+        <div class="card-heading"><h2 id="camera-heading">Camera &amp; tracking</h2><span class="chip" id="tracking">Camera off</span></div>
+        <div class="view" id="view">
+          <video id="camera" autoplay muted playsinline></video>
+          <canvas id="overlay" aria-hidden="true"></canvas>
+          <div class="camera-empty" id="camera-empty">
+            <div class="reticle" aria-hidden="true"><span></span></div>
+            <p>See what your lamp sees</p>
+            <button id="camera-toggle" class="primary">Enable camera</button>
+          </div>
+        </div>
+        <div class="camera-tools">
+          <button id="calibrate" aria-pressed="false">Calibrate region</button>
+          <button id="demo" aria-pressed="false">Pointer input</button>
+          <button id="camera-stop" hidden>Disable camera</button>
+        </div>
+        <p class="hint" id="camera-hint" role="status">Camera frames stay on this device.</p>
+      </section>
+      <section class="card editor-card" aria-labelledby="editor-heading">
+        <div class="card-heading"><h2 id="editor-heading">Behavior editor</h2><span class="chip language">JavaScript</span></div>
+        <form id="prompt-form" class="prompt">
+          <label for="prompt">Describe what your lamp should do</label>
+          <div><input id="prompt" maxlength="300" required placeholder="e.g. Glow blue when I open my palm"><button type="submit">Generate</button></div>
+        </form>
+        <label class="editor-label" for="code">Editable behavior</label>
+        <textarea id="code" maxlength="12000" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <div class="editor-tools">
+          <button class="primary" id="run">▶ Run</button><button id="stop" disabled>■ Stop</button>
+          <button id="undo" disabled>Undo</button><button id="reset">Reset</button>
+        </div>
+        <p id="feedback" class="hint" role="status">Load a starter or edit the behavior, then select Run.</p>
+      </section>
+    </div>
+    <div class="workspace second-row">
+      <section class="card examples" aria-labelledby="examples-heading">
+        <div class="card-heading"><h2 id="examples-heading">Starter behaviors</h2></div>
+        <div class="example-list">
+          <button data-starter="proximity"><span class="example-icon">◎</span><span><strong>Hand proximity</strong><small>Move closer to make it brighter</small></span><span aria-hidden="true">↗</span></button>
+          <button data-starter="pinch"><span class="example-icon amber">◇</span><span><strong>Pinch brightness</strong><small>Adjust light with two fingers</small></span><span aria-hidden="true">↗</span></button>
+          <button data-starter="movement"><span class="example-icon blue">∿</span><span><strong>Movement colors</strong><small>Blend colors as you move</small></span><span aria-hidden="true">↗</span></button>
+        </div>
+      </section>
+      <section class="card output" aria-labelledby="output-heading">
+        <div class="card-heading"><h2 id="output-heading">Lamp output</h2><span class="chip" id="latency">Waiting for input</span></div>
+        <div class="output-display"><span id="swatch" aria-hidden="true"></span><div><strong id="brightness">0% brightness</strong><small id="color">#FFFFFF</small></div></div>
+      </section>
+    </div>
+  </main>
+  <iframe id="runtime" title="Isolated behavior runtime" sandbox="allow-scripts" hidden></iframe>
+</body>
+</html>
