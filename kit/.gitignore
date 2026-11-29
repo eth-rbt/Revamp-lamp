@@ -3,3 +3,5 @@ lamps.json
 __pycache__/
 account.json
 .env
+hand_landmarker.task
+page/touch-view.jpg

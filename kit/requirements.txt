@@ -1,2 +1,5 @@
 aiohttp>=3.9
 python-aidot @ git+https://github.com/AiDot-Development-Team/python-AiDot.git@0df6e4df1153e88241e505235b5d0cbe99dc64db
+mediapipe
+opencv-python
+numpy
