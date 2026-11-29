@@ -18,7 +18,7 @@ class Light(BaseModel):
 
 
 OFF = Light(color="#ffffff", brightness=0)
-SIM_BULBS = 16
+SIM_BULBS = 17
 
 
 class Simulated:

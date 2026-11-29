@@ -102,7 +102,7 @@ function makeCard(slot) {
   name.maxLength = 60;
   const row = element("select", null, "row-select");
   row.setAttribute("aria-label", `How many lamps to share from lamp ${slot}`);
-  for (let count = 1; count <= 8 && slot + count - 1 <= 16; count++) {
+  for (let count = 1; count <= 8 && slot + count - 1 <= 17; count++) {
     row.append(new Option(count === 1 ? "This lamp only" : `Row of ${count}: lamps ${slot}–${slot + count - 1}`, count));
   }
   const tools = element("div", null, "host-tools");
@@ -214,7 +214,7 @@ $("device").onchange = () => {
   const address = inventory.find(item => item.id === $("device").value)?.address;
   $("address").value = address === "Simulator" ? "" : address || "";
 };
-$("slot").replaceChildren(...Array.from({length: 16}, (_, i) => new Option(`Lamp ${i + 1}`, i + 1)));
+$("slot").replaceChildren(...Array.from({length: 17}, (_, i) => new Option(`Lamp ${i + 1}`, i + 1)));
 $("register").onsubmit = async event => {
   event.preventDefault();
   try {
@@ -228,7 +228,7 @@ $("register").onsubmit = async event => {
   }
 };
 $("register-all").onclick = async () => {
-  if (!window.confirm("Put every bulb that answers into lamps 1 to 16, in name order? This replaces the current layout.")) return;
+  if (!window.confirm("Put every bulb that answers into lamps 1 to 17, in name order? This replaces the current layout.")) return;
   $("register-all").disabled = true;
   message("Looking for bulbs and registering them…");
   try {

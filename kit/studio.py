@@ -272,7 +272,7 @@ def build(studio, port):
         if not local(request) or not kit.FILE.is_file():
             raise web.HTTPForbidden()
         body = await request.json()
-        kit.choose([str(item) for item in body.get("ids", [])][:16])
+        kit.choose([str(item) for item in body.get("ids", [])][:17])
         await studio.reconnect()
         return web.json_response({"ok": True})
 

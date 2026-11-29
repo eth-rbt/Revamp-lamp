@@ -28,7 +28,7 @@ from .generator import STARTERS
 
 WEB = Path(__file__).resolve().parents[1] / "web"
 LOAN_SECONDS = 15  # how long the server stays off a bulb after a local kit last asked for it
-MAX_LAMPS = 16
+MAX_LAMPS = 17
 MAX_ROW = 8  # one participant drives at most this many lamps
 CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 SHARED = 10  # how many browsers' worth of model calls one network address may make

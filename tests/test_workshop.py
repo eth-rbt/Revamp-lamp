@@ -38,7 +38,7 @@ class WorkshopTests(unittest.TestCase):
     def test_host_discovery_registration_and_qr(self):
         self.assertEqual(self.client.get("/api/host/lamps").status_code, 401)
         inventory = self.client.post("/api/host/discover", headers=HOST).json()
-        self.assertEqual(len(inventory), 16)
+        self.assertEqual(len(inventory), 17)
         self.assertEqual(self.client.put("/api/host/lamps/2", headers=HOST,
                                         json={"device_id": "sim-1"}).status_code, 409)
         self.assertEqual(self.client.put("/api/host/lamps/2", headers=HOST,
@@ -73,9 +73,9 @@ class WorkshopTests(unittest.TestCase):
             self.assertEqual(err.exception.code, 4001)
         self.assertEqual(self.client.get("/api/host/lamps/1/qr", headers=HOST).status_code, 404)
 
-    def test_sixteen_lamps_dispatch_concurrently(self):
+    def test_all_lamps_dispatch_concurrently(self):
         with ExitStack() as connections:
-            sockets = [self.connect(connections, slot, self.assign(slot)) for slot in range(1, 17)]
+            sockets = [self.connect(connections, slot, self.assign(slot)) for slot in range(1, 18)]
             for index, ws in enumerate(sockets, 1):
                 ws.send_json({"seq": 1, "lights": [{"color": "#a36cff", "brightness": index * 5}]})
             dispatch_ms = []
@@ -92,9 +92,9 @@ class WorkshopTests(unittest.TestCase):
                 while ws.receive_json()["seq"] < 13:
                     pass
             status = self.client.get("/api/host/lamps", headers=HOST).json()["lamps"]
-            self.assertEqual([lamp["state"]["brightness"] for lamp in status], list(range(18, 94, 5)))
+            self.assertEqual([lamp["state"]["brightness"] for lamp in status], list(range(18, 99, 5)))
             self.assertTrue(all(lamp["connected"] for lamp in status))
-            print(f"Sixteen-lamp simulated server dispatch: {min(dispatch_ms)}–{max(dispatch_ms)} ms")
+            print(f"All-lamp simulated server dispatch: {min(dispatch_ms)}–{max(dispatch_ms)} ms")
 
     def test_invalid_command_is_rejected(self):
         with ExitStack() as connections:
@@ -156,7 +156,7 @@ class WorkshopTests(unittest.TestCase):
         token = self.assign(2, lamps=3)
         self.assertEqual(self.client.put("/api/host/lamps/3/assignment", headers=HOST,
                                          json={"participant": "Other"}).status_code, 409)
-        self.assertEqual(self.client.put("/api/host/lamps/15/assignment", headers=HOST,
+        self.assertEqual(self.client.put("/api/host/lamps/16/assignment", headers=HOST,
                                          json={"participant": "Too far", "lamps": 3}).status_code, 422)
         self.assertEqual(self.client.put("/api/host/lamps/5/assignment", headers=HOST,
                                          json={"participant": "Too many", "lamps": 9}).status_code, 422)
@@ -241,7 +241,7 @@ class WorkshopTests(unittest.TestCase):
         self.client.post("/api/host/seating", headers=HOST, json={"open": True})
         self.assign(2)
         lamps = self.client.get("/api/lamps").json()["lamps"]
-        self.assertEqual(len(lamps), 16)
+        self.assertEqual(len(lamps), 17)
         self.assertEqual([lamp["slot"] for lamp in lamps if lamp["taken"]], [2])
         self.assertEqual(self.client.post("/api/lamps/2/claim", json={}).status_code, 409)
         token = self.client.post("/api/lamps/3/claim", json={"participant": "Ada"}).json()["token"]
@@ -264,9 +264,9 @@ class WorkshopTests(unittest.TestCase):
         self.client.post("/api/host/session", headers=HOST)
         self.client.put("/api/host/lamps/1", headers=HOST, json={"device_id": "sim-1"})
         result = self.client.post("/api/host/register-all", headers=HOST).json()
-        self.assertEqual(result, {"registered": 16, "extra": 0, "unreachable": []})
+        self.assertEqual(result, {"registered": 17, "extra": 0, "unreachable": []})
         lamps = self.client.get("/api/host/lamps", headers=HOST).json()
-        self.assertEqual([lamp["id"] for lamp in lamps["lamps"]], [f"sim-{i}" for i in range(1, 17)])
+        self.assertEqual([lamp["id"] for lamp in lamps["lamps"]], [f"sim-{i}" for i in range(1, 18)])
         self.assertRegex(lamps["kitCode"], r"^[A-Z2-9]{4}-[A-Z2-9]{4}$")
         self.assertEqual(self.client.get("/api/kit/lamps?code=WRONG").status_code, 403)
         self.assertEqual(self.client.get("/api/kit/lamps?code=" + lamps["kitCode"].lower()).status_code, 404)
