@@ -3,26 +3,48 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f5f0">
+  <meta name="theme-color" content="#ffffff">
   <title>REVAMP Lamp · Playground</title>
   <link rel="stylesheet" href="/assets/studio.css">
   <script type="module" src="/assets/playground.js"></script>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/">REVAMP<span> / </span>LAMP</a>
-    <nav aria-label="Workshop"><a href="/" aria-current="page">Playground</a><a href="/host">Host dashboard</a></nav>
+    <a class="brand" href="/">Revamp<span> / </span>Lamp</a>
+    <nav aria-label="Workshop"><a href="/" aria-current="page">Playground</a><a href="/local" target="_blank" rel="noopener">Run it locally</a></nav>
     <span id="connection" class="status"><i></i><span>Preview mode</span></span>
   </header>
   <main class="shell">
-    <div class="intro">
-      <div><p class="eyebrow">INTERACTION STUDIO</p><h1>Lamp playground<span>.</span></h1>
-      <p class="lede">Turn your movement into light. Start with an example or describe an interaction of your own.</p></div>
-      <div class="lamp-tag"><span>WORKSHOP STATION</span><strong id="station">Practice lamp</strong></div>
-    </div>
+    <section class="compose" aria-labelledby="compose-heading">
+      <div class="compose-top">
+        <h1 id="compose-heading">What should your lamp do<span>?</span></h1>
+        <div class="lamp-tag"><span>Station</span><strong id="station">Practice lamp</strong>
+          <select id="pick" aria-label="Choose your lamp" hidden></select></div>
+      </div>
+      <form id="prompt-form" class="prompt">
+        <label class="visually-hidden" for="prompt">Describe what your lamp should do</label>
+        <textarea id="prompt" rows="2" maxlength="600" required placeholder="e.g. Fade on slowly as my hand gets closer, then fade off when I pull away"></textarea>
+        <button type="submit" class="primary" id="generate">Generate</button>
+      </form>
+      <div class="ideas" id="ideas" aria-label="Ideas to try">
+        <span>Try</span>
+        <button type="button" data-idea="When I move my hand closer to the camera, the lamp slowly turns on. When I pull away it slowly turns off.">Reach to fade</button>
+        <button type="button" data-idea="There are 5 lamps in a row. Hovering my hand over a lamp turns that one on and the others off.">Pick one of five</button>
+        <button type="button" data-idea="When you see me dancing, applaud me with the lamp.">Dance applause</button>
+        <button type="button" data-idea="When you hear me say &quot;lamp on&quot; light up, and turn off when I say &quot;lamp off&quot;.">Say “lamp on”</button>
+        <button type="button" data-idea="When I look at the lamp it turns on, and it fades off when I look away.">Look to light</button>
+        <button type="button" data-idea="When I am reading a book, give me a warm reading light. Fade off when I stop.">Reading light</button>
+        <button type="button" data-idea="Show me the stocks of today.">Today’s stocks</button>
+        <button type="button" data-idea="Show me the weather of today.">Today’s weather</button>
+      </div>
+      <p id="gen-status" class="hint" role="status">Describe it in your own words. The code is written for you and starts running right away.</p>
+    </section>
     <div class="workspace">
-      <section class="card camera-card" aria-labelledby="camera-heading">
-        <div class="card-heading"><h2 id="camera-heading">Camera &amp; tracking</h2><span class="chip" id="tracking">Camera off</span></div>
+      <section class="card stage" aria-labelledby="stage-heading">
+        <div class="card-heading"><h2 id="stage-heading"><span class="index" aria-hidden="true">01</span>Your lamps</h2><span class="chip" id="latency">Waiting for input</span></div>
+        <div class="lamp-row" id="lamps" role="list"></div>
+        <div class="needs" id="needs" aria-label="What this behavior uses"></div>
+        <div id="camera-area">
         <div class="view" id="view">
           <video id="camera" autoplay muted playsinline></video>
           <canvas id="overlay" aria-hidden="true"></canvas>
@@ -31,41 +53,49 @@
             <p>See what your lamp sees</p>
             <button id="camera-toggle" class="primary">Enable camera</button>
           </div>
+          <div class="view-loading" id="view-loading" role="status" hidden><i aria-hidden="true"></i><span></span></div>
+          <span class="chip view-chip" id="tracking">Camera off</span>
         </div>
         <div class="camera-tools">
           <button id="calibrate" aria-pressed="false">Calibrate region</button>
+          <button id="locate" aria-pressed="false">Find lamps</button>
           <button id="demo" aria-pressed="false">Pointer input</button>
           <button id="camera-stop" hidden>Disable camera</button>
         </div>
         <p class="hint" id="camera-hint" role="status">Camera frames stay on this device.</p>
+        </div>
+        <div class="camera-tools" id="simulate" hidden>
+          <button id="sim-look" type="button">Hold to look at the lamp</button>
+          <button id="sim-dance" type="button">Hold to dance</button>
+          <button id="sim-clap" type="button">Clap</button>
+        </div>
+        <form id="say-form" class="say" hidden>
+          <label for="say">Type what it should hear</label>
+          <div><input id="say" maxlength="80" autocomplete="off" placeholder="lamp on"><button type="submit">Say it</button></div>
+        </form>
+        <form id="see-form" class="say" hidden>
+          <label for="see">Type what the camera should see</label>
+          <div><input id="see" maxlength="60" autocomplete="off" placeholder="book"><button type="submit">Show it</button></div>
+        </form>
+        <p class="signals" id="signals" aria-live="off"></p>
       </section>
       <section class="card editor-card" aria-labelledby="editor-heading">
-        <div class="card-heading"><h2 id="editor-heading">Behavior editor</h2><span class="chip language">JavaScript</span></div>
-        <form id="prompt-form" class="prompt">
-          <label for="prompt">Describe what your lamp should do</label>
-          <div><input id="prompt" maxlength="300" required placeholder="e.g. Glow blue when I open my palm"><button type="submit">Generate</button></div>
-        </form>
+        <div class="card-heading"><h2 id="editor-heading"><span class="index" aria-hidden="true">02</span>Behavior</h2><span class="chip language" id="behavior-title">JavaScript</span></div>
         <label class="editor-label" for="code">Editable behavior</label>
-        <textarea id="code" maxlength="12000" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <textarea id="code" maxlength="12000" rows="16" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
         <div class="editor-tools">
-          <button class="primary" id="run">▶ Run</button><button id="stop" disabled>■ Stop</button>
+          <button class="primary" id="run">Run</button><button id="stop" disabled>Stop</button>
           <button id="undo" disabled>Undo</button><button id="reset">Reset</button>
+          <button id="fix" hidden>Fix with AI</button>
         </div>
-        <p id="feedback" class="hint" role="status">Load a starter or edit the behavior, then select Run.</p>
-      </section>
-    </div>
-    <div class="workspace second-row">
-      <section class="card examples" aria-labelledby="examples-heading">
-        <div class="card-heading"><h2 id="examples-heading">Starter behaviors</h2></div>
-        <div class="example-list">
-          <button data-starter="proximity"><span class="example-icon">◎</span><span><strong>Hand proximity</strong><small>Move closer to make it brighter</small></span><span aria-hidden="true">↗</span></button>
-          <button data-starter="pinch"><span class="example-icon amber">◇</span><span><strong>Pinch brightness</strong><small>Adjust light with two fingers</small></span><span aria-hidden="true">↗</span></button>
-          <button data-starter="movement"><span class="example-icon blue">∿</span><span><strong>Movement colors</strong><small>Blend colors as you move</small></span><span aria-hidden="true">↗</span></button>
+        <p id="feedback" class="hint" role="status">Edit the code and select Run to try your changes.</p>
+        <div class="starters" id="versions" hidden></div>
+        <div class="starters">
+          <span>Starters</span>
+          <button data-starter="proximity">Hand proximity</button>
+          <button data-starter="pinch">Pinch brightness</button>
+          <button data-starter="movement">Movement colors</button>
         </div>
-      </section>
-      <section class="card output" aria-labelledby="output-heading">
-        <div class="card-heading"><h2 id="output-heading">Lamp output</h2><span class="chip" id="latency">Waiting for input</span></div>
-        <div class="output-display"><span id="swatch" aria-hidden="true"></span><div><strong id="brightness">0% brightness</strong><small id="color">#FFFFFF</small></div></div>
       </section>
     </div>
   </main>

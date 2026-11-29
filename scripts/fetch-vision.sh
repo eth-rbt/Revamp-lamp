@@ -15,5 +15,11 @@ curl --fail --location --retry 2 \
 curl --fail --location --retry 2 \
   "$root/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task" \
   -o "$temp/vendor/pose_landmarker_lite.task"
+curl --fail --location --retry 2 \
+  "$root/face_landmarker/face_landmarker/float16/1/face_landmarker.task" \
+  -o "$temp/vendor/face_landmarker.task"
+curl --fail --location --retry 2 \
+  "$root/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite" \
+  -o "$temp/vendor/efficientdet_lite0.tflite"
 mkdir -p web/vendor
 cp -R "$temp/vendor/." web/vendor/

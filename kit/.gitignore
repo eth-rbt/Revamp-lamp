@@ -1,0 +1,5 @@
+lamps.json
+.venv/
+__pycache__/
+account.json
+.env

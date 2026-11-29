@@ -1,3 +1,6 @@
 fastapi>=0.115,<1
 uvicorn[standard]>=0.34,<1
 reportlab>=4.4,<5
+httpx2>=2,<3
+anthropic>=2,<3
+openai>=3,<4

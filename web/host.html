@@ -3,26 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f5f0">
+  <meta name="theme-color" content="#ffffff">
   <title>REVAMP Lamp · Host dashboard</title>
   <link rel="stylesheet" href="/assets/studio.css">
   <script type="module" src="/assets/host.js"></script>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/">REVAMP<span> / </span>LAMP</a>
-    <nav aria-label="Workshop"><a href="/">Playground</a><a href="/host" aria-current="page">Host dashboard</a></nav>
+    <a class="brand" href="/">Revamp<span> / </span>Lamp</a>
+    <nav aria-label="Workshop"><a href="/">Playground</a><a href="/local">Run it locally</a><a href="/host" aria-current="page">Host dashboard</a></nav>
     <span id="backend" class="status"><i></i><span>Locked</span></span>
   </header>
   <main class="shell">
-    <div class="intro"><div><p class="eyebrow">WORKSHOP CONTROL</p><h1>Host dashboard<span>.</span></h1><p class="lede">Prepare lamps, share access, and follow your workshop in real time.</p></div></div>
+    <div class="intro"><div><p class="eyebrow">Workshop control</p><h1>Host dashboard<span>.</span></h1><p class="lede">Prepare lamps, share access, and follow your workshop in real time.</p></div></div>
     <form id="unlock" class="card unlock">
       <label for="key">Host key</label>
       <div><input id="key" type="password" autocomplete="off" required><button type="submit" class="primary">Unlock dashboard</button></div>
     </form>
     <p id="host-message" role="status"></p>
     <section id="controls" hidden>
-      <div class="host-tools"><button id="discover" class="primary">Discover bulbs</button><button id="session">Start new session</button><button id="lock">Lock dashboard</button></div>
+      <div class="host-tools"><button id="register-all" class="primary">Register all bulbs</button><button id="discover">Find my lightbulbs</button><button id="seating" aria-pressed="false">Let people pick their lamp</button><button id="session">Start new session</button><button id="lock">Lock dashboard</button></div>
+      <p class="hint" id="kit" hidden>Kit code for people running it on their own laptop: <strong id="kit-code"></strong>. They enter it with this page’s address on their local studio page. <button type="button" id="kit-file">Download lamps.json</button></p>
       <form class="card register" id="register" hidden>
         <h2>Register a bulb</h2>
         <label>Bulb<select id="device" required></select></label>

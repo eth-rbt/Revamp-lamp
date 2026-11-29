@@ -1,0 +1,77 @@
+/* Same black-and-white look as the workshop site. Color appears only in the lamps. */
+:root {
+  color-scheme: light;
+  --bg: #fff; --ink: #111113; --muted: #76767e; --line: #e4e4e7; --soft: #f5f5f6; --black: #0b0b0c; --error: #c2261c;
+  --sans: "PP Neue Montreal", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --mono: "PP Neue Montreal Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-family: var(--sans); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+button, input { font: inherit; min-height: 40px; }
+:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+
+.label, button, .bulb small { font-family: var(--mono); font-size: .69rem; font-weight: 400; letter-spacing: .06em; text-transform: uppercase; }
+.muted { color: var(--muted); }
+button { border: 1px solid var(--line); border-radius: 2px; padding: 8px 14px; background: var(--bg); color: var(--ink); cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--ink); }
+button:disabled { opacity: .35; cursor: default; }
+button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+button.primary:hover:not(:disabled) { background: var(--bg); color: var(--ink); }
+
+.topbar { padding: 0 max(24px, calc((100% - 1280px) / 2)); min-height: 56px; display: flex; gap: 24px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.brand { font: 500 .69rem var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.brand span { color: var(--muted); }
+.status { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; color: var(--muted); font: .69rem var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.status i { height: 7px; width: 7px; border-radius: 50%; border: 1px solid var(--ink); }
+.status[data-live="true"] i { background: var(--ink); }
+.status[data-error="true"] { color: var(--error); }
+.status[data-error="true"] i { border-color: var(--error); background: var(--error); }
+
+.shell { max-width: 1328px; margin: auto; padding: 56px 24px 64px; }
+.compose { margin-bottom: 40px; }
+.compose .label { margin: 0 0 14px; }
+h1 { margin: 0; font-size: clamp(2.2rem, 6vw, 4.4rem); font-weight: 400; letter-spacing: -.035em; line-height: 1; }
+h1 span { color: var(--muted); }
+.lede { max-width: 60ch; margin: 18px 0 0; font-size: clamp(1.05rem, 2.2vw, 1.4rem); line-height: 1.35; letter-spacing: -.01em; }
+.hint { color: var(--muted); font-size: .8rem; line-height: 1.45; margin: 12px 0 0; }
+.hint:empty { display: none; }
+.hint.error { color: var(--error); font-family: var(--mono); overflow-wrap: anywhere; }
+code { font-family: var(--mono); font-size: .92em; }
+
+.workspace { display: grid; grid-template-columns: 1fr 1.15fr; border: 1px solid var(--line); border-radius: 6px; }
+.card { min-width: 0; padding: 20px; }
+.card + .card { border-left: 1px solid var(--line); }
+.card-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 16px; }
+h2 { margin: 0; font-size: 1.05rem; font-weight: 500; letter-spacing: -.01em; }
+.index { margin-right: 10px; }
+
+.lamp-row { display: flex; justify-content: center; gap: clamp(8px, 3vw, 28px); padding: 30px 8px 18px; border-radius: 2px; background: var(--black); }
+.bulb { display: grid; justify-items: center; gap: 12px; min-width: 0; }
+.bulb i { display: block; width: clamp(26px, 7vw, 56px); aspect-ratio: 1; border-radius: 50%; border: 1px solid #4a4a50; transition: background-color .08s linear, box-shadow .08s linear, opacity .08s linear; }
+.lamp-row[data-count="1"] .bulb i { width: 76px; }
+.bulb small { display: block; color: #8c8c94; font-variant-numeric: tabular-nums; text-align: center; }
+.bulb[data-online="false"] i { border-style: dashed; }
+.signals { min-height: 1.2em; margin: 10px 0 0; color: var(--muted); font: .7rem/1.5 var(--mono); overflow-wrap: anywhere; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+
+#code { margin: 0; min-height: 300px; max-height: 70vh; overflow: auto; border: 1px solid var(--line); border-radius: 2px; padding: 14px; background: var(--soft); font: 13px/1.55 var(--mono); tab-size: 4; white-space: pre; }
+
+#find, #choose, #login, #workshop { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+#choose h3, #login h3, #workshop h3 { width: 100%; margin: 0; }
+#choices { display: flex; flex-wrap: wrap; gap: 6px 18px; width: 100%; }
+#choices label { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; font-size: .92rem; cursor: pointer; }
+#choices input { min-height: 0; width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
+#find .hint, #choose .hint { width: 100%; margin: 0; }
+#login label, #workshop label { display: block; flex: 1 1 150px; }
+#login label:nth-of-type(3) { flex: 0 0 70px; }
+#login input, #workshop input { display: block; width: 100%; margin-top: 6px; padding: 7px 10px; color: var(--ink); border: 1px solid var(--line); border-radius: 2px; background: var(--bg); font: 16px var(--sans); text-transform: none; letter-spacing: 0; }
+#login input:focus, #workshop input:focus { outline: 0; border-color: var(--ink); }
+#login .hint, #workshop .hint { width: 100%; margin: 0; }
+
+@media (max-width: 800px) {
+  .workspace { grid-template-columns: 1fr; }
+  .card + .card { border-left: 0; border-top: 1px solid var(--line); }
+  .shell { padding: 32px 14px 48px; }
+}

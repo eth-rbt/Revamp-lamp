@@ -8,14 +8,19 @@ COLORS = {
 }
 
 STARTERS = {
-    "proximity": """// Move your hand closer to make the lamp brighter.
+    "proximity": """// Move your hand closer to the camera to make the lamp brighter.
+const config = { title: "Reach to glow", lamps: 1, uses: ["hand"] };
+
+const COLOR = "#a36cff";
+const FADE_SECONDS = 0.6;
+
 function behavior(input) {
-  return {
-    color: "#a36cff",
-    brightness: input.handInRegion ? input.proximity * 100 : 0
-  };
+  const target = input.handInRegion ? input.proximity * 100 : 0;
+  return { color: COLOR, brightness: smooth("glow", target, FADE_SECONDS) };
 }""",
     "pinch": """// Open your thumb and index finger to turn up the light.
+const config = { title: "Pinch dimmer", lamps: 1, uses: ["hand"] };
+
 function behavior(input) {
   return {
     color: "#ffaa42",
@@ -23,15 +28,19 @@ function behavior(input) {
   };
 }""",
     "movement": """// Move your hand or shoulders to mix two colors.
+const config = { title: "Motion colors", lamps: 1, uses: ["hand", "body"] };
+
 function behavior(input) {
   return {
-    color: mix("#426dff", "#ff74bc", input.motion),
+    color: mix("#426dff", "#ff74bc", smooth("blend", input.motion, 0.4)),
     brightness: input.handInRegion || input.poseInRegion ? 85 : 0
   };
 }""",
 }
 
 RULES = (
+    (r"look\w*|gaze|glance|stare|facing", "look"),
+    (r"read\w*|book|phone|cup|laptop|bottle", "object"),
     (r"pinch|thumb|finger", "pinch"),
     (r"close|closer|near|proximity|distance|far", "proximity"),
     (r"mov\w*|speed|dance|shoulder|body|pose", "movement"),
@@ -77,10 +86,17 @@ def generate(prompt: str) -> str:
         expression = f'mix("{color}", "{second}", input.x)'
     elif mode == "gesture":
         active = f'input.handInRegion && input.gesture === "{gesture or "Open_Palm"}"'
+    elif mode == "look":
+        active = "input.lookingAt >= 0"
+    elif mode == "object":
+        thing = re.search(r"\b(phone|cup|laptop|bottle)\b", words)
+        active = f'sees("{"cell phone" if thing and thing[1] == "phone" else thing[1] if thing else "book"}")'
     elif mode is None:
         active = "true"
+    uses = {"movement": '"hand", "body"', "look": '"face"', "object": '"objects"', None: ""}.get(mode, '"hand"')
     return (
         "// Edit the values below, then select Run to try your changes.\n"
+        f'const config = {{ title: "Template behavior", lamps: 1, uses: [{uses}] }};\n\n'
         "function behavior(input) {\n"
         f"  return {{ color: {expression}, brightness: ({active}) ? {brightness} : 0 }};\n"
         "}"

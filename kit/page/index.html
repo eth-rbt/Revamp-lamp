@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>REVAMP Lamp · Local studio</title>
+  <link rel="stylesheet" href="/page/page.css">
+  <script type="module" src="/page/page.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">Revamp<span> / </span>Lamp</span>
+    <span class="label muted">Local studio</span>
+    <span id="status" class="status"><i></i><span>Connecting</span></span>
+  </header>
+  <main class="shell">
+    <section class="compose">
+      <p class="label muted">Now running</p>
+      <h1 id="title">Behavior<span>.</span></h1>
+      <p id="description" class="lede"></p>
+      <p class="hint">To change it, tell your coding agent what the lamp should do. It edits <code>behavior.py</code> and this page follows.</p>
+    </section>
+    <div class="workspace">
+      <section class="card" aria-labelledby="lamps-heading">
+        <div class="card-heading"><h2 id="lamps-heading"><span class="label muted index" aria-hidden="true">01</span>Your lamps</h2><span class="label muted" id="mode"></span></div>
+        <div class="lamp-row" id="lamps" role="list"></div>
+        <p class="signals" id="note" aria-live="off"></p>
+        <p class="hint" id="notice" role="status"></p>
+        <p class="hint error" id="error" role="alert" hidden></p>
+        <div class="tools"><button id="run" class="primary">Restart</button><button id="stop">Stop</button></div>
+        <form id="find" hidden>
+          <button class="primary">Find my lightbulbs</button>
+          <p class="hint">Signs in with the AiDot account saved on this laptop and lists its bulbs.</p>
+        </form>
+        <form id="choose" hidden>
+          <h3 class="label">Which lamps do you want to use?</h3>
+          <div id="choices"></div>
+          <button class="primary">Use these</button>
+          <p class="hint">Tick one, two or more. They light up left to right in the order listed. In a workshop, pick only your own.</p>
+        </form>
+        <form id="workshop" hidden>
+          <h3 class="label">Get the workshop’s bulbs</h3>
+          <label class="label muted">Workshop link<input name="link" type="url" inputmode="url" placeholder="https://…" required></label>
+          <label class="label muted">Kit code<input name="code" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH" maxlength="12" required></label>
+          <button class="primary">Get the bulbs</button>
+          <p class="hint">Your host shows both. This saves every bulb’s local key into <code>lamps.json</code> on this laptop.</p>
+        </form>
+        <form id="login" hidden>
+          <h3 class="label">Or sign in to AiDot</h3>
+          <label class="label muted">Email<input name="email" type="email" autocomplete="username" required></label>
+          <label class="label muted">Password<input name="password" type="password" autocomplete="current-password" required></label>
+          <label class="label muted">Country<input name="country" value="US" maxlength="2" size="2" required></label>
+          <button class="primary">Find my bulbs</button>
+          <p class="hint">Sent from this laptop to AiDot once, to fetch the bulbs’ local keys into <code>lamps.json</code>.</p>
+        </form>
+      </section>
+      <section class="card" aria-labelledby="code-heading">
+        <div class="card-heading"><h2 id="code-heading"><span class="label muted index" aria-hidden="true">02</span>Behavior</h2><span class="label">behavior.py</span></div>
+        <pre id="code" tabindex="0" aria-label="Current behavior code, read only"></pre>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

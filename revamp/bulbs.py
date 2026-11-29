@@ -2,6 +2,7 @@ import asyncio
 import ctypes
 import json
 import logging
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from time import monotonic
@@ -17,6 +18,7 @@ class Light(BaseModel):
 
 
 OFF = Light(color="#ffffff", brightness=0)
+SIM_BULBS = 16
 
 
 class Simulated:
@@ -88,28 +90,59 @@ class AiDot:
 class Backend:
     def __init__(self, mode, directory: Path):
         self.mode = mode
+        self.directory = directory
         self.inventory = {}
         self.user_id = None
         self.addresses = {}
         if mode == "aidot":
             silence_vendor_logs()
-            config = json.loads((directory / "aidot.json").read_text())
-            self.user_id = config["user_id"]
-            self.inventory = {
-                device["id"]: device for device in config["devices"]
-                if device.get("password") and (device.get("aesKey") or [None])[0]
-            }
-            self.addresses = {
-                device_id: ip for device_id, device in self.inventory.items()
-                if (ip := (device.get("properties") or {}).get("ipAddress"))
-            }
+            file = directory / "aidot.json"
+            # With a saved account the first "Find my lightbulbs" creates the file.
+            if file.is_file() or not self.account():
+                self.load(json.loads(file.read_text()))
         elif mode != "sim":
             raise ValueError("REVAMP_BACKEND must be sim or aidot")
+
+    @staticmethod
+    def account():
+        """The AiDot sign-in saved in the environment (.env), or None."""
+        email, password = os.getenv("AIDOT_EMAIL"), os.getenv("AIDOT_PASSWORD")
+        if not email or not password:
+            return None
+        return email, password, (os.getenv("AIDOT_COUNTRY") or "US").upper()[:2]
+
+    def load(self, config):
+        self.user_id = config["user_id"]
+        self.inventory = {
+            device["id"]: device for device in config["devices"]
+            if device.get("password") and (device.get("aesKey") or [None])[0]
+        }
+        self.addresses = {
+            device_id: ip for device_id, device in self.inventory.items()
+            if (ip := (device.get("properties") or {}).get("ipAddress"))
+        } | {device_id: ip for device_id, ip in self.addresses.items() if device_id in self.inventory}
+
+    async def refresh(self):
+        """Ask AiDot for the account's bulbs again, so newly paired ones show up without a restart."""
+        from fastapi import HTTPException
+
+        from .provision import fetch
+
+        try:
+            self.load(await fetch(*self.account(), directory=self.directory))
+        except LookupError as problem:
+            raise HTTPException(404, str(problem)) from None
+        except Exception as problem:  # noqa: BLE001 - the vendor library raises many types
+            raise HTTPException(502, f"AiDot refused the saved sign-in ({type(problem).__name__}). "
+                                     "Check AIDOT_EMAIL and AIDOT_PASSWORD in .env.") from None
 
     async def discover(self):
         if self.mode == "sim":
             return [{"id": f"sim-{i}", "name": f"Simulated bulb {i}", "address": "Simulator"}
-                    for i in range(1, 9)]
+                    for i in range(1, SIM_BULBS + 1)]
+
+        if self.account():
+            await self.refresh()
 
         from aidot.discover import BroadcastProtocol
 
@@ -132,9 +165,14 @@ class Backend:
             for device_id, device in self.inventory.items()
         ]
 
+    def name(self, device_id):
+        if self.mode == "sim":
+            return "Simulated bulb " + device_id.rsplit("-", 1)[-1]
+        return self.inventory.get(device_id, {}).get("name") or device_id
+
     def make(self, device_id, address):
         if self.mode == "sim":
-            if device_id not in {f"sim-{i}" for i in range(1, 9)}:
+            if device_id not in {f"sim-{i}" for i in range(1, SIM_BULBS + 1)}:
                 raise ValueError("Unknown simulated bulb")
             return Simulated()
         if device_id not in self.inventory:

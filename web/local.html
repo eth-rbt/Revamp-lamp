@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>REVAMP Lamp · Run it locally</title>
+  <link rel="stylesheet" href="/assets/studio.css">
+  <script type="module" src="/assets/local.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Revamp<span> / </span>Lamp</a>
+    <nav aria-label="Workshop"><a href="/">Playground</a><a href="/local" aria-current="page">Run it locally</a></nav>
+    <span class="status"><span>4 steps</span></span>
+  </header>
+  <main class="shell">
+    <div class="intro"><div><p class="eyebrow">For experienced vibe coders</p><h1>Run it locally<span>.</span></h1><p class="lede">Drive the bulb from your own laptop with your own coding agent. It can use anything your laptop has: microphone, voice, camera, other AI models.</p></div></div>
+    <div class="steps">
+      <section class="card" aria-labelledby="step-1">
+        <div class="card-heading"><h2 id="step-1"><span class="index" aria-hidden="true">01</span>Get the kit</h2><span class="chip">Git</span></div>
+        <p>Download the project from <a href="https://github.com/eth-rbt/Revamp-lamp" target="_blank" rel="noopener">github.com/eth-rbt/Revamp-lamp</a> and go into its <strong>kit</strong> folder. You need Python 3.11 or newer, and your laptop on the same Wi-Fi as the bulb.</p>
+        <div class="cmd"><code>git clone https://github.com/eth-rbt/Revamp-lamp.git
+cd Revamp-lamp/kit</code><button type="button" data-copy>Copy</button></div>
+        <p class="hint">No Git? <a href="https://github.com/eth-rbt/Revamp-lamp/archive/refs/heads/main.zip">Download the ZIP</a>, unzip it, and open a terminal in its kit folder.</p>
+      </section>
+      <section class="card" aria-labelledby="step-2">
+        <div class="card-heading"><h2 id="step-2"><span class="index" aria-hidden="true">02</span>Start your coding agent there</h2><span class="chip">Terminal</span></div>
+        <p>Already use Claude Code, Codex or Cursor? Open it in the kit folder and skip to step 3. If you have none, <strong>Codex works with a free ChatGPT account</strong>. Make one at <a href="https://chatgpt.com" target="_blank" rel="noopener">chatgpt.com</a> if you need to, then install Codex.</p>
+        <span class="cmd-label">Codex on macOS or Linux</span>
+        <div class="cmd"><code>curl -fsSL https://chatgpt.com/codex/install.sh | sh</code><button type="button" data-copy>Copy</button></div>
+        <span class="cmd-label">Codex on Windows (PowerShell)</span>
+        <div class="cmd"><code>powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"</code><button type="button" data-copy>Copy</button></div>
+        <span class="cmd-label">Then, inside the kit folder</span>
+        <div class="cmd"><code>codex</code><button type="button" data-copy>Copy</button></div>
+        <p>Choose <strong>Sign in with ChatGPT</strong> when it asks. There is nothing to link on GitHub: Codex works on the folder you are in, and it reads the kit’s instructions by itself. The free plan has a small message allowance, so make each request count.</p>
+        <p class="hint">Prefer Claude Code? <code>curl -fsSL https://claude.ai/install.sh | bash</code> on macOS or Linux, <code>irm https://claude.ai/install.ps1 | iex</code> in Windows PowerShell, then <code>claude</code>. It needs a paid Claude plan (Pro, 20 US dollars a month) or API credits.</p>
+      </section>
+      <section class="card" aria-labelledby="step-3">
+        <div class="card-heading"><h2 id="step-3"><span class="index" aria-hidden="true">03</span>Paste this into the agent</h2><span class="chip">Editable</span></div>
+        <label class="editor-label" for="brief">First message</label>
+        <textarea id="brief" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off">Read AGENTS.md in this folder and set the lamp kit up for me. Then start the local studio (python studio.py) in the background and give me its link, http://localhost:8765. I will enter the workshop link and kit code on that page myself, so never ask me for them.
+
+That page shows my lamps, a plain description of what they are doing, and the code. There is no prompt box on it: I will tell you here, in this chat, what the lamp should do. Each time, edit behavior.py (the studio reloads it when you save), keep the description at the top of the file current, and tell me in one sentence what to try.
+
+If an idea needs a microphone, my voice, the camera or another AI model, add it the way AGENTS.md suggests.
+
+Start by getting the default breathing light running, then ask me what I want to build.
+</textarea>
+        <div class="editor-tools">
+          <button class="primary" id="copy">Copy message</button>
+          <button id="reset">Reset</button>
+        </div>
+        <p id="note" class="hint" role="status">Your agent sets things up and gives you a link to a page on your own laptop.</p>
+      </section>
+      <section class="card" aria-labelledby="step-4">
+        <div class="card-heading"><h2 id="step-4"><span class="index" aria-hidden="true">04</span>Connect your lamp</h2><span class="chip">Local page</span></div>
+        <p>The local page starts with a simulated lamp. To use the real ones, fill in <strong>Get the workshop’s bulbs</strong> on that page with this site’s address and the kit code your host shows. Your laptop then knows every lamp in the room. Tick the lamp with the number on your station, and it lights up.</p>
+        <p class="hint">Type the kit code into the page on your laptop, not into the agent chat. After that, just keep talking to your agent. The page updates by itself.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
