@@ -145,7 +145,7 @@ function updateCard(lamp) {
   if (!cards.has(lamp.slot)) cards.set(lamp.slot, makeCard(lamp.slot));
   const c = cards.get(lamp.slot);
   const registered = Boolean(lamp.id);
-  c.status.textContent = lamp.online ? "Online" : registered ? "Offline" : "Unregistered";
+  c.status.textContent = lamp.lent ? "In local use" : lamp.online ? "Online" : registered ? "Offline" : "Unregistered";
   c.device.textContent = registered ? `${lamp.name || lamp.id} · ${lamp.address}` : "Register a bulb to use this slot.";
   c.telemetry.textContent = lamp.error ? `Dispatch error · ${lamp.error}`
     : lamp.dispatchMs == null ? "No dispatch timing yet"

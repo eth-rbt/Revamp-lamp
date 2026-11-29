@@ -27,6 +27,7 @@ from . import data, llm
 from .generator import STARTERS
 
 WEB = Path(__file__).resolve().parents[1] / "web"
+LOAN_SECONDS = 15  # how long the server stays off a bulb after a local kit last asked for it
 MAX_LAMPS = 16
 MAX_ROW = 8  # one participant drives at most this many lamps
 CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -53,6 +54,11 @@ class Assignment(BaseModel):
 
 class Seating(BaseModel):
     open: bool
+
+
+class Hold(BaseModel):
+    code: str = Field(max_length=32)
+    devices: list[Annotated[str, Field(min_length=1, max_length=128)]] = Field(default=[], max_length=MAX_LAMPS)
 
 
 class Claim(BaseModel):
@@ -115,6 +121,8 @@ class Workshop:
     def taken(self, slot):
         """A lamp someone picked for themselves is free again once they have left."""
         group = self.assignments.get(slot)
+        if slot in self.lamps and self.lamps[slot].lent:
+            return True
         return bool(group) and not (group.get("self") and group["slots"][0] not in self.connections)
 
     def invalidate(self, slot):
@@ -234,6 +242,7 @@ def create_app(mode=None, directory=None, host_key=None, origin=None, use_llm=Tr
     throttle = limiter(6, 5, "Give it a few seconds, then generate again.")
     claiming = limiter(6, 5, "Give it a few seconds, then pick a lamp again.")
     guessing = limiter(5, 10, "Too many tries. Wait a minute, then check the kit code with your host.")
+    holding = limiter(12, 1, "Too many hand-over requests. Wait a few seconds.")
     glance = limiter(4, 1, "Looking too often. The next snapshot will be read.")
 
     @app.get("/")
@@ -318,6 +327,7 @@ def create_app(mode=None, directory=None, host_key=None, origin=None, use_llm=Tr
              "name": ws.backend.name(ws.records[slot]["id"]) if slot in ws.records else None,
              "participant": group.get("participant"), "row": group.get("slots", [slot]),
              "connected": group.get("slots", [slot])[0] in ws.connections,
+             "lent": bool(lamp and lamp.lent),
              "dispatchMs": lamp.latency if lamp else None,
              "error": lamp.error if lamp else None, "state": lamp.state if lamp else OFF}
             for slot in range(1, MAX_LAMPS + 1)
@@ -419,6 +429,28 @@ def create_app(mode=None, directory=None, host_key=None, origin=None, use_llm=Tr
         if not secrets.compare_digest(given.encode(), workshop().kit_code.encode()):
             raise HTTPException(403, "That kit code is not right. Your host has the current one.")
         return kit_file()
+
+    @app.post("/api/kit/hold", dependencies=[Depends(holding)])
+    async def kit_hold(body: Hold):
+        """A participant's own laptop is driving these bulbs. Let go of them for a short while; the
+        laptop asks again every few seconds, so a bulb comes back by itself once the laptop stops."""
+        ws = workshop()
+        given = re.sub(r"[^A-Z0-9]", "", body.code.upper())
+        if not secrets.compare_digest(given.encode(), ws.kit_code.encode()):
+            raise HTTPException(403, "That kit code is not right. Your host has the current one.")
+        held, refused = [], []
+        for slot, record in sorted(ws.records.items()):
+            if record["id"] not in body.devices:
+                continue
+            lamp = ws.lamps[slot]
+            group = ws.assignments.get(slot)
+            if group and group["slots"][0] in ws.connections and not lamp.lent:
+                refused.append({"device": record["id"], "slot": slot,
+                                "reason": f"Lamp {slot} is in use on the workshop website."})
+                continue
+            lamp.lend(LOAN_SECONDS)
+            held.append(record["id"])
+        return {"held": held, "refused": refused, "seconds": LOAN_SECONDS}
 
     @app.get("/api/lamps")
     async def choices():

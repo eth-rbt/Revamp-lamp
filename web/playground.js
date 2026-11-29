@@ -250,7 +250,48 @@ function need(label, detail, state, button) {
   return item;
 }
 
+// One chip per lamp under the camera view: whether its position is known, and a way to set or clear it.
+function renderSpots() {
+  const count = lampCount();
+  $("spots").replaceChildren(...Array.from({length: count}, (_, i) => {
+    const placed = !!tracker.spots[i];
+    const chip = document.createElement("div");
+    chip.className = "spot";
+    chip.dataset.placed = placed;
+    const name = document.createElement("strong");
+    name.textContent = `Lamp ${i + 1}`;
+    const state = document.createElement("span");
+    state.textContent = locating?.only === i ? "tap it in the view" : placed ? "in view · drag its ring to move" : "not placed";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = placed ? "Remove" : "Place";
+    button.setAttribute("aria-label", `${placed ? "Remove the position of" : "Place"} lamp ${i + 1}`);
+    button.disabled = !!locating;
+    button.onclick = placed ? () => removeSpot(i) : () => locateLamps(true, i);
+    chip.append(name, state, button);
+    return chip;
+  }));
+}
+
+function removeSpot(i) {
+  tracker.spots[i] = null;
+  tracker.draw();
+  renderNeeds();
+  cameraHint(`Lamp ${i + 1} is no longer placed. Select Find lamps to detect it, or Place to tap where it is.`);
+}
+
+// With a real lamp and the camera both on, find the lamps once without being asked.
+let autoLocated = false;
+let liveMode = "";
+function autoLocate() {
+  if (autoLocated || locating || !socketReady || liveMode === "sim" || !$("camera").srcObject
+    || tracker.spots.some(Boolean)) return;
+  autoLocated = true;
+  locateLamps();
+}
+
 function renderNeeds() {
+  renderSpots();
   const items = [];
   const cameraOn = !!$("camera").srcObject;
   if (usesCamera()) {
@@ -273,7 +314,7 @@ function renderNeeds() {
     const found = tracker.spots.slice(0, lampCount()).filter(Boolean).length;
     items.push(need("Lamp positions", found ? `${found} of ${lampCount()} located in the view`
       : "not located, so facing the camera counts as looking", found ? "ready" : "todo",
-    locating ? null : ["Find lamps", locateLamps]));
+    locating ? null : ["Find lamps", () => locateLamps()]));
   }
   if (uses("sound") || uses("speech")) {
     const what = [uses("speech") && "speech", uses("sound") && "loudness"].filter(Boolean).join(" + ");
@@ -375,7 +416,9 @@ function connect() {
     const message = JSON.parse(event.data);
     if (message.ready) {
       socketReady = true;
+      liveMode = message.mode;
       groupLamps = message.lamps || 1;
+      setTimeout(autoLocate, 500);
       const last = Number(station) + groupLamps - 1;
       $("station").textContent = groupLamps > 1 ? `Lamps ${station}–${last}` : `Lamp ${station}`;
       connection(message.mode === "sim" ? "Simulator connected" : groupLamps > 1 ? "Lamps connected" : "Lamp connected", true);
@@ -676,6 +719,7 @@ $("camera-toggle").onclick = async () => {
     cameraButtons(!!$("camera").srcObject);
     cameraHint(privacy());
     lookAround();
+    setTimeout(autoLocate, 1500);  // give the camera a moment to settle its exposure
   } catch (error) {
     stopCamera();
     const message = error.name === "NotAllowedError" ? "Camera access was denied. Allow it in browser settings or try pointer input."
@@ -692,7 +736,8 @@ $("camera-stop").onclick = stopCamera;
 function interactionMode() {
   $("view").dataset.capture = pointer || calibrating || !!locating;
   $("calibrate").setAttribute("aria-pressed", calibrating);
-  $("locate").setAttribute("aria-pressed", !!locating);
+  $("locate").setAttribute("aria-pressed", !!locating && !locating.byHand);
+  $("place").setAttribute("aria-pressed", !!locating?.byHand);
   $("demo").setAttribute("aria-pressed", pointer);
   cameraButtons(!!$("camera").srcObject);
   if (locating) return;
@@ -710,11 +755,41 @@ $("demo").onclick = () => {
   interactionMode();
 };
 const view = $("view");
+// Which lamp ring is under the pointer, or -1.
+function spotAt(event) {
+  const p = tracker.point(event);
+  const v = tracker.viewport();
+  const reach = event.pointerType === "mouse" ? 18 : 28;
+  let hit = -1;
+  let nearest = reach;
+  tracker.spots.slice(0, lampCount()).forEach((spot, i) => {
+    if (!spot) return;
+    const distance = Math.hypot((p.x - spot.x) * v.w, (p.y - spot.y) * v.h);
+    if (distance < nearest) {
+      nearest = distance;
+      hit = i;
+    }
+  });
+  return hit;
+}
+let dragging = -1;
+// A finger that lands on a ring moves the ring, not the page.
+view.addEventListener("touchstart", event => {
+  const touch = event.touches[0];
+  if (!locating && !calibrating && touch
+    && spotAt({clientX: touch.clientX, clientY: touch.clientY, pointerType: "touch"}) >= 0) event.preventDefault();
+}, {passive: false});
 view.onpointerdown = event => {
   if (locating?.place) {
     const place = locating.place;
     locating.place = null;
     place(tracker.point(event));
+    return;
+  }
+  if (!locating && !calibrating && (dragging = spotAt(event)) >= 0) {
+    tracker.held = dragging;
+    view.setPointerCapture(event.pointerId);
+    view.onpointermove(event);
     return;
   }
   if (calibrating) {
@@ -726,6 +801,13 @@ view.onpointerdown = event => {
 view.addEventListener("pointerup", event => view.onpointermove(event));
 view.onpointermove = event => {
   const p = tracker.point(event);
+  if (dragging >= 0) {
+    // A moved ring is where the person says the lamp is; the head direction saved with it no longer applies.
+    tracker.spots[dragging] = {x: p.x, y: p.y};
+    tracker.draw();
+    return;
+  }
+  if (!locating && !calibrating) view.style.cursor = spotAt(event) >= 0 ? "grab" : "";
   if (calibrating && anchor) {
     if (Math.abs(anchor.x - p.x) > .035 && Math.abs(anchor.y - p.y) > .035) {
       tracker.region = {left: Math.min(anchor.x, p.x), top: Math.min(anchor.y, p.y),
@@ -744,6 +826,15 @@ view.onpointermove = event => {
   }
 };
 function endPointer(event) {
+  if (dragging >= 0) {
+    if (event.type === "pointerleave") return;  // the pointer is captured; wait for the release
+    cameraHint(`Lamp ${dragging + 1} moved.`);
+    dragging = -1;
+    tracker.held = -1;
+    tracker.draw();
+    renderNeeds();
+    return;
+  }
   if (anchor) {
     anchor = null;
     calibrating = false;
@@ -797,85 +888,137 @@ $("see-form").onsubmit = event => {
 // ---------- finding the lamps in the camera view ----------
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-// The lamp is wherever the picture got brighter both times it was switched on.
-function brightSpot(pairs) {
-  if (pairs.some(pair => !pair[0] || !pair[1])) return null;
-  const {width, height} = pairs[0][0];
-  const gain = new Float32Array(width * height);
+// The lamp is switched between red and blue, twice. It is the one compact patch whose tint flips
+// with it every time. A person moving, the camera adjusting its exposure and the glow the lamp
+// throws on clothes and walls all change brightness, but none of them flips tint the same way.
+function lampSpot(shots) {
+  if (shots.length < 4 || shots.some(shot => !shot)) return null;
+  const [red1, blue1, red2, blue2] = shots.map(shot => shot.tint);
+  const {width, height} = shots[0];
+  const raw = new Float32Array(width * height);
+  for (let i = 0; i < raw.length; i++) {
+    raw[i] = Math.max(0, Math.min(red1[i] - blue1[i], red2[i] - blue2[i], red2[i] - blue1[i]));
+  }
+  // A light blur, so one noisy pixel cannot win.
+  const flip = new Float32Array(raw.length);
   let peak = 0;
-  for (let i = 0; i < gain.length; i++) {
-    gain[i] = Math.min(...pairs.map(([off, on]) => on.grey[i] - off.grey[i]));
-    peak = Math.max(peak, gain[i]);
+  let at = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      let sum = 0;
+      let cells = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
+          sum += raw[yy * width + xx];
+          cells++;
+        }
+      }
+      const value = flip[y * width + x] = sum / cells;
+      if (value > peak) {
+        peak = value;
+        at = y * width + x;
+      }
+    }
   }
-  if (peak < 14) return null;
+  if (peak < 36) return null;
+  // Grow outwards from the strongest pixel and take the middle of that one patch. The centre of a
+  // lit bulb is washed out to white on camera, so the patch is often a ring: gaps of a few pixels
+  // are bridged, and the middle of the ring is still the bulb.
+  const floor = peak * .4;
+  const seen = new Uint8Array(raw.length);
+  const queue = [at];
+  seen[at] = 1;
   let total = 0;
-  let x = 0;
-  let y = 0;
-  for (let i = 0; i < gain.length; i++) {
-    if (gain[i] < peak * .6) continue;
-    total += gain[i];
-    x += gain[i] * (i % width + .5) / width;
-    y += gain[i] * (Math.floor(i / width) + .5) / height;
+  let sumX = 0;
+  let sumY = 0;
+  let cells = 0;
+  while (queue.length) {
+    const i = queue.pop();
+    const x = i % width;
+    const y = Math.floor(i / width);
+    total += flip[i];
+    sumX += flip[i] * (x + .5);
+    sumY += flip[i] * (y + .5);
+    cells++;
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
+        const next = yy * width + xx;
+        if (seen[next] || flip[next] < floor) continue;
+        seen[next] = 1;
+        queue.push(next);
+      }
+    }
   }
-  return {x: 1 - x / total, y: y / total};
+  // Tint flipping across a large part of the picture is the room being lit, not a lamp in view.
+  if (cells > raw.length * .25) return null;
+  return {x: 1 - sumX / total / width, y: sumY / total / height};
 }
 
-async function locateLamps() {
+// byHand skips the camera detection; only limits the job to one lamp and leaves the others alone.
+async function locateLamps(byHand = false, only = null) {
   if (locating) {
     locating.cancelled = true;
     locating.place?.(null);
     return;
   }
-  const job = locating = {cancelled: false, place: null};
+  const job = locating = {cancelled: false, place: null, byHand, only};
   const resume = active;
   if (active) stop("Finding your lamps…");
   const count = lampCount();
-  const spots = Array(count).fill(null);
-  const light = on => displayAndSend(Array.from({length: count},
-    (_, i) => i === on ? {color: "#ffffff", brightness: 100} : OFF), performance.now(), true);
+  const spots = only === null ? Array(count).fill(null) : Array.from({length: count}, (_, i) => i === only ? null : tracker.spots[i] || null);
+  const light = (on, color = "#ffffff", brightness = 100) => displayAndSend(Array.from({length: count},
+    (_, i) => i === on ? {color, brightness} : OFF), performance.now(), true);
   syncTracker();
   interactionMode();
   renderNeeds();
-  // Real lamps in front of the camera: blink each one and watch for the change.
-  for (let i = 0; i < Math.min(count, groupLamps) && socketReady && $("camera").srcObject && !job.cancelled; i++) {
-    cameraHint(`Finding lamp ${i + 1}. Keep still and look at it while it blinks.`);
-    const pairs = [];
+  // Real lamps in front of the camera: flash each one red and blue and watch for its tint to flip.
+  // Dim on purpose, so the bulb keeps its color on camera and the exposure does not swing.
+  for (let i = 0; !byHand && i < Math.min(count, groupLamps) && socketReady && $("camera").srcObject && !job.cancelled; i++) {
+    cameraHint(`Finding lamp ${i + 1}. Keep still and look at it while it flashes red and blue.`);
+    const shots = [];
     const heads = [];
-    for (let blink = 0; blink < 2 && !job.cancelled; blink++) {
-      light(-1);
-      await wait(700);
-      const off = tracker.sample();
-      light(i);
-      await wait(700);
-      pairs.push([off, tracker.sample()]);
+    for (const color of ["#ff0000", "#0000ff", "#ff0000", "#0000ff"]) {
+      if (job.cancelled) break;
+      light(i, color, 35);
+      await wait(650);
+      shots.push(tracker.sample());
       if (tracker.face) heads.push(tracker.face);
     }
-    const spot = pairs.length === 2 && brightSpot(pairs);
+    const spot = !job.cancelled && lampSpot(shots);
     if (spot) {
-      spots[i] = heads.length === 2 ? {...spot, yaw: (heads[0].yaw + heads[1].yaw) / 2,
-        pitch: (heads[0].pitch + heads[1].pitch) / 2} : spot;
+      spots[i] = heads.length >= 2 ? {...spot, yaw: heads.reduce((sum, head) => sum + head.yaw, 0) / heads.length,
+        pitch: heads.reduce((sum, head) => sum + head.pitch, 0) / heads.length} : spot;
     }
   }
   // Anything the camera could not find (or lamps that only exist on screen) is placed by hand.
   for (let i = 0; i < count && !job.cancelled; i++) {
-    if (spots[i]) continue;
+    if (spots[i] || (only !== null && i !== only)) continue;
     light(i);
-    cameraHint(`Tap where lamp ${i + 1} is in the view. Select Find lamps again to skip the rest.`);
+    cameraHint(`Tap where lamp ${i + 1} is in the view. It is the one lit white now. Select Find lamps again to skip the rest.`);
     const point = await new Promise(resolve => job.place = resolve);
     if (point) spots[i] = point;
   }
   light(-1);
+  // Skipping partway keeps the positions that were already known.
+  if (job.cancelled) spots.forEach((spot, i) => spots[i] = spot || tracker.spots[i] || null);
   tracker.spots = spots;
   locating = null;
   syncTracker();
   interactionMode();
   const found = spots.filter(Boolean).length;
-  cameraHint(found ? `${found} of ${count} lamps located. Find them again if the camera or a lamp moves.`
+  cameraHint(found ? `${found} of ${count} lamps located. Each ring marks a lamp: drag a ring to move it, or remove it below.`
     : "No lamps located.");
   renderNeeds();
   if (resume) run();
 }
-$("locate").onclick = locateLamps;
+$("locate").onclick = () => locateLamps();
+$("place").onclick = () => locateLamps(true);
 
 // ---------- activity recognition by the vision model ----------
 async function lookAround() {

@@ -34,6 +34,9 @@ class Simulated:
         await asyncio.sleep(self.delay)
         self.state = light
 
+    async def release(self):
+        pass
+
     async def close(self):
         self.online = False
 
@@ -44,11 +47,42 @@ def silence_vendor_logs():
         logging.getLogger(name).disabled = True
 
 
+def harden():
+    """Stop one dead bulb connection from freezing the whole program.
+
+    The vendor's receive loop retries forever, without ever pausing, when a read fails with an error
+    it does not expect (a network timeout, for one). Report those as a dropped connection instead,
+    which the loop handles by resetting."""
+    from aidot.device_client import DeviceClient
+
+    if getattr(DeviceClient, "_revamp_hardened", False):
+        return
+    original = DeviceClient.receive_data
+
+    async def receive_data(self):
+        read = self.reader.readexactly
+
+        async def readexactly(count):
+            try:
+                return await read(count)
+            except (asyncio.IncompleteReadError, ConnectionResetError, BrokenPipeError):
+                raise
+            except Exception as problem:  # noqa: BLE001 - any other read failure means the link is gone
+                raise ConnectionResetError(str(problem)) from None
+
+        self.reader.readexactly = readexactly
+        return await original(self)
+
+    DeviceClient.receive_data = receive_data
+    DeviceClient._revamp_hardened = True
+
+
 class AiDot:
     def __init__(self, device, user_id, address):
         from aidot.device_client import DeviceClient
 
         silence_vendor_logs()
+        harden()
         self.address = address
         # The workshop owns connection retries. Avoid the constructor's
         # implicit task and the library's independent reconnect scheduler.
@@ -82,6 +116,11 @@ class AiDot:
         await self.client.send_dev_attr(attributes)
         if not self.online:
             raise ConnectionError("Bulb disconnected")
+
+    async def release(self):
+        """Drop the connection without giving the bulb up, so something else can drive it for a while."""
+        if self.online or self.client.writer:
+            await self.client.reset()
 
     async def close(self):
         await self.client.close()
@@ -198,9 +237,21 @@ class Lamp:
         self.latency = None
         self.error = None
         self.last_sent = float("-inf")
+        self.lent_until = float("-inf")
         self.task = asyncio.create_task(self.run())
 
+    @property
+    def lent(self):
+        """A participant's own laptop is driving this bulb. A bulb takes one connection at a time."""
+        return monotonic() < self.lent_until
+
+    def lend(self, seconds):
+        self.lent_until = monotonic() + seconds
+        self.changed.set()  # wake the loop so it lets go now
+
     def submit(self, light, client=None, sequence=None):
+        if self.lent:
+            return
         self.pending = Command(light, monotonic(), client, sequence)
         self.changed.set()
 
@@ -213,6 +264,12 @@ class Lamp:
         while True:
             command = None
             try:
+                if self.lent:
+                    await self.bulb.release()
+                    self.pending, self.error = None, None
+                    self.changed.clear()
+                    await asyncio.sleep(0.5)
+                    continue
                 await self.bulb.maintain()
                 if not self.bulb.online:
                     raise ConnectionError("Bulb offline")

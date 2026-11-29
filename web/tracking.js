@@ -192,7 +192,9 @@ export class Tracking {
   }
 
   // A small greyscale frame, for spotting which pixels change when a lamp blinks.
-  sample(width = 96, height = 54) {
+  // A small copy of the current frame: brightness per pixel, and tint (red minus blue) for telling
+  // a lamp's own color apart from everything else that changes in the picture.
+  sample(width = 128, height = 72) {
     if (!this.video.srcObject || this.video.readyState < 2) return null;
     this.scratch ||= document.createElement("canvas").getContext("2d", {willReadFrequently: true});
     this.scratch.canvas.width = width;
@@ -200,8 +202,12 @@ export class Tracking {
     this.scratch.drawImage(this.video, 0, 0, width, height);
     const {data} = this.scratch.getImageData(0, 0, width, height);
     const grey = new Float32Array(width * height);
-    for (let i = 0; i < grey.length; i++) grey[i] = (data[i * 4] * 2 + data[i * 4 + 1] * 5 + data[i * 4 + 2]) / 8;
-    return {grey, width, height};
+    const tint = new Float32Array(width * height);
+    for (let i = 0; i < grey.length; i++) {
+      grey[i] = (data[i * 4] * 2 + data[i * 4 + 1] * 5 + data[i * 4 + 2]) / 8;
+      tint[i] = data[i * 4] - data[i * 4 + 2];
+    }
+    return {grey, tint, width, height};
   }
 
   // A small JPEG of the current frame as base64, for the activity model.
@@ -259,12 +265,15 @@ export class Tracking {
       c.textAlign = "center";
       spots.forEach((spot, i) => {
         if (!spot) return;
+        // The ring being dragged is drawn larger, with a heavier line.
+        const held = i === this.held;
+        c.lineWidth = held ? 3 : 1.5;
         c.beginPath();
-        c.arc(x(spot.x), y(spot.y), 13, 0, Math.PI * 2);
-        c.fillStyle = i === looked ? "#ffffff" : "#00000066";
+        c.arc(x(spot.x), y(spot.y), held ? 18 : 15, 0, Math.PI * 2);
+        c.fillStyle = i === looked || held ? "#ffffff" : "#00000088";
         c.fill();
         c.stroke();
-        c.fillStyle = i === looked ? "#000000" : "#ffffff";
+        c.fillStyle = i === looked || held ? "#000000" : "#ffffff";
         c.fillText(String(i + 1), x(spot.x), y(spot.y) + 4);
       });
     } else if (this.zones > 1) {

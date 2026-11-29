@@ -38,6 +38,14 @@ def quiet():
         logging.getLogger(name).disabled = True
 
 
+def natural(device):
+    """Sort key that reads numbers in names as numbers."""
+    import re
+
+    return [int(part) if part.isdigit() else part.lower()
+            for part in re.split(r"(\d+)", str(device.get("name") or device.get("id") or ""))]
+
+
 def account():
     """The saved AiDot sign-in, if there is one: environment variables AIDOT_EMAIL and AIDOT_PASSWORD
     (and optionally AIDOT_COUNTRY), or an account.json next to this file. Never commit either."""
@@ -102,6 +110,7 @@ async def fetch(username, password, country="US"):
             kept = json.loads(FILE.read_text()).get("use")
         except ValueError:
             kept = None
+    devices.sort(key=natural)  # "2" before "10", so lamps come out in the order they are labelled
     config = {"user_id": account["id"], "devices": devices}
     if kept:
         config["use"] = [device["id"] for device in devices if device["id"] in kept]
@@ -127,8 +136,42 @@ async def fetch_workshop(link, code):
     if not reply.get("devices"):
         raise LookupError("The workshop has no bulbs registered yet.")
     with os.fdopen(os.open(FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as file:
-        json.dump({"user_id": reply["user_id"], "devices": reply["devices"]}, file, indent=2)
+        json.dump({"user_id": reply["user_id"], "devices": reply["devices"],
+                   "workshop": {"link": link, "code": code.strip()}}, file, indent=2)
     return len(reply["devices"])
+
+
+def workshop():
+    """The workshop website these bulbs are also registered on, if known: {"link", "code"}.
+    From the kit-code sign-in, or from "workshop" and "code" in account.json."""
+    for file in (FILE, Path(__file__).with_name("account.json")):
+        try:
+            saved = json.loads(file.read_text())
+        except (OSError, ValueError):
+            continue
+        found = saved.get("workshop")
+        if isinstance(found, dict) and found.get("link") and found.get("code"):
+            return {"link": str(found["link"]).rstrip("/"), "code": str(found["code"])}
+    return None
+
+
+async def hold(ids):
+    """Ask the workshop website to let go of these bulbs: a bulb takes one connection at a time.
+    The website keeps off for about 15 seconds per request, so call this every few seconds.
+    Returns the website's reply, or None when there is no workshop or it cannot be reached."""
+    import aiohttp
+
+    where = workshop()
+    if not where or not ids:
+        return None
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=4)) as session:
+            async with session.post(where["link"] + "/api/kit/hold",
+                                    json={"code": where["code"], "devices": list(ids)}) as response:
+                reply = await response.json(content_type=None)
+                return reply if response.status == 200 and isinstance(reply, dict) else None
+    except Exception:  # noqa: BLE001 - the website being away must never stop the local lamp
+        return None
 
 
 async def login():
@@ -145,6 +188,7 @@ async def login():
 
 
 NOTE = ""
+SKIPPED = []  # names of the chosen bulbs that did not answer the last time open_lamps() ran
 
 
 def note(text):
@@ -172,15 +216,49 @@ class SimLamp:
         pass
 
 
+def harden():
+    """Stop one dead bulb connection from freezing the whole program.
+
+    The vendor's receive loop retries forever, without ever pausing, when a read fails with an error
+    it does not expect (a network timeout, for one). Report those as a dropped connection instead,
+    which the loop handles by resetting."""
+    from aidot.device_client import DeviceClient
+
+    if getattr(DeviceClient, "_revamp_hardened", False):
+        return
+    original = DeviceClient.receive_data
+
+    async def receive_data(self):
+        read = self.reader.readexactly
+
+        async def readexactly(count):
+            try:
+                return await read(count)
+            except (asyncio.IncompleteReadError, ConnectionResetError, BrokenPipeError):
+                raise
+            except Exception as problem:  # noqa: BLE001 - any other read failure means the link is gone
+                raise ConnectionResetError(str(problem)) from None
+
+        self.reader.readexactly = readexactly
+        return await original(self)
+
+    DeviceClient.receive_data = receive_data
+    DeviceClient._revamp_hardened = True
+
+
 class Lamp:
     def __init__(self, device, user_id):
         from aidot.device_client import DeviceClient
 
         quiet()
+        harden()
+        self.id = device["id"]
         self.name = device.get("name") or device["id"]
         self.address = device.get("address")
         self.sent = None
+        self.wanted = None
         self.stamp = 0.0
+        self.retry = 0.0
         # Empty properties stop the library from opening its own background connection.
         self.client = DeviceClient(
             {key: value for key, value in device.items() if key != "address"} | {"properties": {}},
@@ -211,14 +289,30 @@ class Lamp:
         from aidot.const import CONF_DIMMING, CONF_ON_OFF, CONF_RGBW
 
         brightness = round(max(0, min(100, brightness)))
+        self.wanted = (color, brightness)  # what the studio page shows, even while the bulb is away
         if (color, brightness) == self.sent and self.online:
             return
-        await self.connect()
+        if not self.online:
+            # A bulb that dropped off must not stop the behavior: skip it and try again every 2 seconds.
+            if monotonic() < self.retry:
+                return
+            try:
+                await self.connect()
+            except (ConnectionError, OSError, TimeoutError):
+                self.sent, self.retry = None, monotonic() + 2
+                return
         await asyncio.sleep(max(0, self.stamp + MIN_INTERVAL - monotonic()))
         attributes = {CONF_ON_OFF: int(brightness > 0)}
         if brightness:
             attributes |= {CONF_RGBW: ctypes.c_int32(int(color[1:], 16) << 8).value, CONF_DIMMING: brightness}
-        await self.client.send_dev_attr(attributes)
+        try:
+            await self.client.send_dev_attr(attributes)
+        except (ConnectionError, OSError, TimeoutError):
+            self.sent, self.retry = None, monotonic() + 2
+            return
+        if not self.online:  # the library swallows a failed write and just marks the link down
+            self.sent, self.retry = None, monotonic() + 2
+            return
         self.sent, self.stamp = (color, brightness), monotonic()
 
     async def off(self):
@@ -253,6 +347,7 @@ async def open_lamps():
     quiet()
     addresses = await discover(config["user_id"])
     lamps = []
+    SKIPPED.clear()
     for device in config["devices"]:
         if "use" in config and device["id"] not in config["use"]:
             continue
@@ -261,6 +356,7 @@ async def open_lamps():
             await lamp.connect()
             lamps.append(lamp)
         except (ConnectionError, OSError, TimeoutError) as problem:
+            SKIPPED.append(lamp.name)
             print(f"Skipping {lamp.name}: {problem or type(problem).__name__}", file=sys.stderr)
     return lamps
 

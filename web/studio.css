@@ -133,6 +133,13 @@ small { display: block; }
 .bulb small { color: #8c8c94; font-variant-numeric: tabular-nums; }
 .bulb[data-preview="true"] i { border-style: dashed; }
 
+.spots { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.spots:empty { display: none; }
+.spot { display: inline-flex; align-items: center; gap: 8px; padding: 3px 4px 3px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: .8rem; }
+.spot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--ink); }
+.spot[data-placed="true"]::before { background: var(--ink); }
+.spot span { color: var(--muted); }
+.spot button { min-height: 26px; padding: 2px 10px; border-radius: 999px; }
 .needs { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0; }
 .need { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: .8rem; }
 .need::before { content: ""; width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--ink); }

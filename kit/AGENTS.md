@@ -28,6 +28,8 @@ The page has no prompt box. The person talks to you, in this chat, and watches t
 
 `python studio.py --sim 3` runs with three simulated lamps, for trying ideas with no bulb nearby.
 
+**Sharing a bulb with the workshop website.** A bulb takes one connection at a time. When the bulbs came from the workshop link and kit code, the studio tells the website to let go of the chosen lamps and keeps asking every few seconds; the website takes them back about 15 seconds after the studio stops. If the page says a lamp "is in use on the workshop website", someone is using it there and it will flicker until they leave.
+
 ## The loop
 
 1. The person says what the lamp should do.

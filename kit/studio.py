@@ -51,12 +51,23 @@ class Studio:
         elif not any(choice["chosen"] is not False for choice in kit.choices()):
             self.notice = "No lamp chosen. Choose which lamp is yours below."
         else:
+            # Tell the workshop website to let go of these bulbs first, and give it a moment to do so.
+            wanted = [choice["id"] for choice in kit.choices() if choice["chosen"] is not False]
+            reply = await kit.hold(wanted)
+            refused = [item["reason"] for item in (reply or {}).get("refused", [])]
+            if reply and reply.get("held"):
+                await asyncio.sleep(1.2)
             try:
                 self.lamps = await kit.open_lamps()
             except Exception as problem:  # noqa: BLE001 - show any failure on the page
                 self.notice = f"Could not reach the bulbs ({type(problem).__name__})."
             if self.lamps:
                 self.simulated = False
+                if refused:
+                    self.notice = " ".join(refused) + " It will flicker until that person leaves."
+                elif kit.SKIPPED:
+                    self.notice = (f"Using {len(self.lamps)} of {len(self.lamps) + len(kit.SKIPPED)} chosen lamps. "
+                                   f"No answer from: {', '.join(kit.SKIPPED)}. Are they switched on and on this Wi-Fi?")
             elif not self.notice:
                 self.notice = "No bulb answered. Is this laptop on the same Wi-Fi as the bulbs?"
         if not self.lamps:
@@ -105,6 +116,13 @@ class Studio:
             except Exception:  # noqa: BLE001 - an unplugged bulb must not block a restart
                 pass
 
+    async def keep(self):
+        """While real bulbs are in use here, keep asking the workshop website to stay off them."""
+        while True:
+            await asyncio.sleep(5)
+            if not self.simulated:
+                await kit.hold([lamp.id for lamp in self.lamps])
+
     async def watch(self):
         while True:
             try:
@@ -120,6 +138,12 @@ class Studio:
                     self.error = brief_error()
             await asyncio.sleep(0.3)
 
+    def away(self):
+        """Says so when a connected bulb has stopped answering. The behavior keeps running meanwhile."""
+        gone = [lamp.name for lamp in self.lamps if not self.simulated and not lamp.online]
+        return (f"Lamp {', '.join(gone)} stopped answering; trying again every 2 seconds. Something else may be "
+                "using it, such as the workshop website: a bulb takes one connection at a time.") if gone else ""
+
     def state(self, have):
         module = self.module
         state = {
@@ -129,13 +153,14 @@ class Studio:
             "error": self.error,
             "note": kit.NOTE,
             "simulated": self.simulated,
-            "notice": self.notice,
+            "notice": " ".join(filter(None, [self.away(), self.notice])),
             "signedIn": not self.sim and kit.FILE.is_file(),
             "account": bool(kit.account()),
             "choices": [] if self.sim else [{"id": c["id"], "name": c["name"], "chosen": bool(c["chosen"])}
                                             for c in kit.choices()],
             "lamps": [{"name": lamp.name, "online": bool(lamp.online),
-                       "color": (lamp.sent or ("#ffffff", 0))[0], "brightness": (lamp.sent or ("#ffffff", 0))[1]}
+                       "color": (getattr(lamp, "wanted", None) or lamp.sent or ("#ffffff", 0))[0],
+                       "brightness": (getattr(lamp, "wanted", None) or lamp.sent or ("#ffffff", 0))[1]}
                       for lamp in self.lamps],
         }
         if have != self.version:
@@ -257,9 +282,11 @@ def build(studio, port):
     async def lifecycle(app):
         await studio.connect()
         watcher = asyncio.create_task(studio.watch())
+        keeper = asyncio.create_task(studio.keep())
         yield
         watcher.cancel()
-        await asyncio.gather(watcher, return_exceptions=True)
+        keeper.cancel()
+        await asyncio.gather(watcher, keeper, return_exceptions=True)
         await studio.stop()
         for lamp in studio.lamps:
             await lamp.close()

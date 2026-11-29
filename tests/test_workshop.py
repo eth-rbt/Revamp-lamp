@@ -127,6 +127,20 @@ class WorkshopTests(unittest.TestCase):
         self.assertNotIn("host-test", page.text)
         self.assertIn('href="/local"', self.client.get("/").text)
 
+    def test_local_kit_can_borrow_a_bulb_unless_someone_is_using_it(self):
+        code = self.client.get("/api/host/lamps", headers=HOST).json()["kitCode"]
+        self.assertEqual(self.client.post("/api/kit/hold", json={"code": "WRONG", "devices": ["sim-2"]}).status_code, 403)
+        with ExitStack() as connections:
+            self.connect(connections, 1, self.assign(1))
+            reply = self.client.post("/api/kit/hold", json={"code": code, "devices": ["sim-1", "sim-2"]}).json()
+            self.assertEqual(reply["held"], ["sim-2"])
+            self.assertEqual(reply["refused"][0]["slot"], 1)
+        lamps = self.client.get("/api/host/lamps", headers=HOST).json()["lamps"]
+        self.assertEqual([lamp["lent"] for lamp in lamps[:3]], [False, True, False])
+        # While it is lent the website leaves the bulb alone, and nobody can be given it.
+        self.client.post("/api/host/lamps/2/test", headers=HOST, json={**PURPLE, "brightness": 50})
+        self.assertEqual(self.client.app.state.workshop.lamps[2].pending, None)
+
     def generate(self, prompt, **extra):
         response = self.client.post("/api/generate", json={"prompt": prompt, **extra})
         self.assertEqual(response.status_code, 200)
