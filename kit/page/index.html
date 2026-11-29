@@ -28,6 +28,16 @@
         <p class="hint" id="notice" role="status"></p>
         <p class="hint error" id="error" role="alert" hidden></p>
         <div class="tools"><button id="run" class="primary">Restart</button><button id="stop">Stop</button></div>
+        <section id="guide" aria-labelledby="guide-heading">
+          <h3 class="label" id="guide-heading">Connect your light bulb</h3>
+          <p class="hint" id="guide-done" hidden></p>
+          <ol id="guide-steps">
+            <li data-step="power"><strong>Switch the bulb on and join its Wi-Fi.</strong> This laptop has to be on the same Wi-Fi network as the bulb. Turn off any VPN.</li>
+            <li data-step="keys"><strong>Get the bulb’s key.</strong> <span id="guide-keys">Fill in <em>Get the workshop’s bulbs</em> below with the workshop link and the kit code. Your host has both.</span></li>
+            <li data-step="pick"><strong>Pick your lamp.</strong> Tick it under <em>Which lamps do you want to use?</em> and select <em>Use these</em>. Its name is on your station.</li>
+            <li data-step="live"><strong>Watch it light up.</strong> The label above the lamps changes from <em>Simulated</em> to <em>1 bulb</em>, and the real bulb follows this page. If it stays dark, check steps 1 and 3, and that nobody else is using the same lamp.</li>
+          </ol>
+        </section>
         <form id="find" hidden>
           <button class="primary">Find my lightbulbs</button>
           <p class="hint">Signs in with the AiDot account saved on this laptop and lists its bulbs.</p>

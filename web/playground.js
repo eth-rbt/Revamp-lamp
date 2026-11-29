@@ -5,6 +5,12 @@ const $ = id => document.getElementById(id);
 const code = $("code");
 let token = location.hash.slice(1);
 let station = location.pathname.match(/^\/lamp\/(1[0-6]|[1-9])$/)?.[1];
+// Run it locally can fill in the workshop link and kit code for someone who already has a lamp.
+function carryLamp() {
+  const link = document.querySelector('nav a[href^="/local"]');
+  if (link) link.href = station && token ? `/local#${station}.${token}` : "/local";
+}
+carryLamp();
 const OFF = {color: "#ffffff", brightness: 0};
 const USES = ["hand", "body", "face", "objects", "scene", "sound", "speech", "weather", "stocks"];
 const CAMERA_USES = ["hand", "body", "face", "objects", "scene"];
@@ -488,6 +494,7 @@ $("pick").onchange = async () => {
     station = String(data.slot);
     token = data.token;
     window.history.replaceState(null, "", `/lamp/${station}#${token}`);
+    carryLamp();
     connect();
   } catch (problem) {
     connection(problem.message);

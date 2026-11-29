@@ -141,6 +141,12 @@ class WorkshopTests(unittest.TestCase):
         self.client.post("/api/host/lamps/2/test", headers=HOST, json={**PURPLE, "brightness": 50})
         self.assertEqual(self.client.app.state.workshop.lamps[2].pending, None)
 
+    def test_kit_invite_needs_a_valid_lamp_link(self):
+        token = self.assign(3)
+        self.assertEqual(self.client.post("/api/kit/invite", json={"slot": 3, "token": "nope"}).status_code, 403)
+        # Simulated workshops have no bulbs to hand out; a real one answers with the link and code.
+        self.assertEqual(self.client.post("/api/kit/invite", json={"slot": 3, "token": token}).status_code, 404)
+
     def generate(self, prompt, **extra):
         response = self.client.post("/api/generate", json={"prompt": prompt, **extra})
         self.assertEqual(response.status_code, 200)

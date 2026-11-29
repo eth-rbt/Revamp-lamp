@@ -44,6 +44,29 @@ function drawChoices(choices) {
   }));
 }
 
+// The connect instructions: which steps are behind us, and which one is next.
+function drawGuide(state, forced) {
+  const real = state.lamps.filter(() => !state.simulated);
+  const live = real.length > 0 && state.lamps.every(lamp => lamp.online);
+  const picked = state.signedIn && (state.choices.length === 1 || state.choices.some(choice => choice.chosen));
+  const done = {power: live, keys: state.signedIn, pick: picked, live};
+  $("guide-steps").hidden = forced || live;
+  $("guide-done").hidden = !(forced || live);
+  $("guide-heading").textContent = live ? "Light bulb connected" : "Connect your light bulb";
+  $("guide-done").textContent = forced ? "Running with simulated lamps. Start the studio without --sim to connect a real bulb."
+    : `This page is driving ${real.length === 1 ? "your real bulb" : `your ${real.length} real bulbs`}. Close this page’s program to hand ${real.length === 1 ? "it" : "them"} back.`;
+  $("guide-keys").innerHTML = state.account
+    ? "Select <em>Find my lightbulbs</em> below. It signs in with the AiDot account saved on this laptop."
+    : "Fill in <em>Get the workshop’s bulbs</em> below with the workshop link and the kit code. Your host has both. No host? Use <em>Or sign in to AiDot</em> with the account the bulb is paired to.";
+  let next = true;
+  for (const step of $("guide-steps").children) {
+    const finished = done[step.dataset.step];
+    // Step 1 cannot be checked from here, so it reads as the thing to do until the bulb answers.
+    step.dataset.state = finished ? "done" : next || step.dataset.step === "power" ? "now" : "todo";
+    if (!finished && step.dataset.step !== "power") next = false;
+  }
+}
+
 function setStatus(text, live, error = false) {
   const status = $("status");
   status.lastElementChild.textContent = text;
@@ -69,6 +92,7 @@ function draw(state) {
   $("find").hidden = !state.account || forced;
   $("login").hidden = $("workshop").hidden = state.signedIn || state.account || forced;
   drawChoices(state.choices);
+  drawGuide(state, forced);
   $("stop").disabled = !state.running;
   if (state.error) setStatus("Error", false, true);
   else if (state.running) setStatus("Running", true);

@@ -56,6 +56,11 @@ class Seating(BaseModel):
     open: bool
 
 
+class Invite(BaseModel):
+    slot: int = Field(ge=1, le=MAX_LAMPS)
+    token: str = Field(min_length=1, max_length=128)
+
+
 class Hold(BaseModel):
     code: str = Field(max_length=32)
     devices: list[Annotated[str, Field(min_length=1, max_length=128)]] = Field(default=[], max_length=MAX_LAMPS)
@@ -429,6 +434,17 @@ def create_app(mode=None, directory=None, host_key=None, origin=None, use_llm=Tr
         if not secrets.compare_digest(given.encode(), workshop().kit_code.encode()):
             raise HTTPException(403, "That kit code is not right. Your host has the current one.")
         return kit_file()
+
+    @app.post("/api/kit/invite", dependencies=[Depends(guessing)])
+    async def kit_invite(body: Invite):
+        """What a participant who already holds a lamp link needs to run that lamp from their own laptop."""
+        if not participant(body.slot, body.token):
+            raise HTTPException(403, "This lamp link is no longer valid.")
+        if mode != "aidot":
+            raise HTTPException(404, "This workshop is running simulated lamps.")
+        ws = workshop()
+        return {"link": origin, "code": f"{ws.kit_code[:4]}-{ws.kit_code[4:]}",
+                "lamps": ws.assignments[body.slot]["slots"]}
 
     @app.post("/api/kit/hold", dependencies=[Depends(holding)])
     async def kit_hold(body: Hold):

@@ -58,6 +58,18 @@ h2 { margin: 0; font-size: 1.05rem; font-weight: 500; letter-spacing: -.01em; }
 
 #code { margin: 0; min-height: 300px; max-height: 70vh; overflow: auto; border: 1px solid var(--line); border-radius: 2px; padding: 14px; background: var(--soft); font: 13px/1.55 var(--mono); tab-size: 4; white-space: pre; }
 
+#guide { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+#guide h3 { margin: 0 0 10px; }
+#guide ol { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 8px; }
+#guide li { counter-increment: step; position: relative; padding-left: 30px; color: var(--muted); font-size: .86rem; line-height: 1.45; }
+#guide li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 20px; height: 20px; border: 1px solid var(--line); border-radius: 50%; display: grid; place-items: center; font: .66rem var(--mono); color: var(--muted); }
+#guide li strong { font-weight: 500; }
+#guide li em { font-style: normal; color: var(--ink); }
+#guide li[data-state="now"] { color: var(--ink); }
+#guide li[data-state="now"]::before { border-color: var(--ink); color: var(--ink); }
+#guide li[data-state="done"] strong { font-weight: 400; }
+#guide li[data-state="done"]::before { content: "\2713"; background: var(--ink); border-color: var(--ink); color: var(--bg); }
+#guide-done { margin: 0; color: var(--ink); }
 #find, #choose, #login, #workshop { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
 #choose h3, #login h3, #workshop h3 { width: 100%; margin: 0; }
 #choices { display: flex; flex-wrap: wrap; gap: 6px 18px; width: 100%; }
