@@ -64,13 +64,29 @@ def account():
             "country": (os.getenv("AIDOT_COUNTRY") or saved.get("country") or "US").upper()[:2]}
 
 
+def web(seconds):
+    """An HTTPS session that trusts certifi's certificate list. A fresh Python on macOS or Windows
+    often has no usable system list, and every secure connection then fails with a certificate error."""
+    import ssl
+
+    import aiohttp
+
+    try:
+        import certifi
+        context = ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        context = ssl.create_default_context()
+    return aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=seconds),
+                                 connector=aiohttp.TCPConnector(ssl=context))
+
+
 async def fetch(username, password, country="US"):
     """Ask the AiDot cloud for the local credentials of every light on the account, and save them."""
     import aiohttp
     from aidot.client import AidotClient
 
     quiet()
-    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as session:
+    async with web(20) as session:
         said = []
         post = session.post
 
@@ -127,7 +143,7 @@ async def fetch_workshop(link, code):
     if "://" not in link:
         link = "https://" + link
     link = link.split("/host")[0].split("/lamp/")[0]
-    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as session:
+    async with web(20) as session:
         async with session.get(link + "/api/kit/lamps", params={"code": code.strip()}) as response:
             reply = await response.json(content_type=None)
             if response.status != 200:
@@ -165,7 +181,7 @@ async def hold(ids):
     if not where or not ids:
         return None
     try:
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=4)) as session:
+        async with web(4) as session:
             async with session.post(where["link"] + "/api/kit/hold",
                                     json={"code": where["code"], "devices": list(ids)}) as response:
                 reply = await response.json(content_type=None)
