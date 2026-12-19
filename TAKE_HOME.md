@@ -2,8 +2,7 @@
 
 You took a REVAMP lamp home from the workshop. Here's how to run it at home.
 There are two steps: connect the bulb to your home Wi-Fi, then run the local
-kit on your laptop. No workshop website, no workshop account, no API key
-needed — your own coding agent writes the behaviors.
+kit on your laptop. Your own coding agent writes the behaviors.
 
 ## 1. Connect the lamp to your home Wi-Fi
 
