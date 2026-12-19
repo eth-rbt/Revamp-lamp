@@ -1,6 +1,6 @@
 # Lamp kit
 
-Drive the workshop's light bulbs from your own laptop, with your own coding agent, without the workshop website.
+Drive the workshop's light bulbs — or your own bulb at home — from your own laptop, with your own coding agent, without the workshop website. Taking a lamp home? See [TAKE_HOME.md](../TAKE_HOME.md) first for connecting the bulb to your home Wi-Fi and your own AiDot account.
 
 1. Clone the repository and open a terminal in this `kit` folder, on a laptop that is on the same Wi-Fi as the bulb.
 2. Start your coding agent here (Claude Code, Codex, Cursor or similar).

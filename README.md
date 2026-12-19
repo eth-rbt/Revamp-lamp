@@ -1,5 +1,7 @@
 # REVAMP Lamp
 
+**Took a lamp home from the workshop? Start with [TAKE_HOME.md](TAKE_HOME.md)** — how to connect the bulb to your home Wi-Fi and run it from your laptop. The rest of this README is for running the workshop itself.
+
 REVAMP Lamp is a creative technology workshop for turning movement, sound and live data into light. Up to sixteen participants can each use a phone or laptop to control an assigned lamp, or a row of lamps. They type what the lamp should do, an AI model writes a few lines of JavaScript while they watch, and the lamp starts responding right away. The code stays editable.
 
 ## Run the simulator
