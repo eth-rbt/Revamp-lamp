@@ -29,6 +29,26 @@ the workshop's AiDot account and Wi-Fi; at home it needs yours.
 You need a laptop on the same Wi-Fi as the bulb, Python 3.11+, and a coding
 agent (Claude Code, Codex, Cursor, or similar).
 
+**Don't have a coding agent yet?** Pick one — any of them works, and each
+needs its own subscription/account:
+
+- **Claude Code** (terminal): on macOS/Linux/WSL run
+  `curl -fsSL https://claude.ai/install.sh | bash`; on Windows PowerShell run
+  `irm https://claude.ai/install.ps1 | iex`. Then start it with `claude`
+  and sign in. Docs: https://code.claude.com/docs
+- **Codex** (terminal): on macOS/Linux run
+  `curl -fsSL https://chatgpt.com/codex/install.sh | sh`
+  (or `npm install -g @openai/codex`). Then start it with `codex` and sign
+  in with your ChatGPT account. Docs: https://developers.openai.com/codex
+- **Cursor** (editor app): download it from https://cursor.com/download,
+  install, sign in, and open the `kit` folder in it. The agent chat is
+  built in.
+
+Whichever you pick, the important part is the same: start the agent
+*inside the `kit` folder* so it can read `AGENTS.md` and drive the bulb
+on your home network. A cloud-only chat (a website with no access to your
+laptop) can't reach the bulb.
+
 1. Clone this repository and open a terminal in the `kit` folder:
 
    ```sh
