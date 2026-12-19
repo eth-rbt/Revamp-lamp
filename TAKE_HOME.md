@@ -29,7 +29,7 @@ the workshop's AiDot account and Wi-Fi; at home it needs yours.
 You need a laptop on the same Wi-Fi as the bulb and Python 3.11+. The rest
 happens in your laptop's **terminal** — the app where you type commands.
 Here's the whole thing, step by step. (Already have a coding agent and know
-your way around a terminal? Skip to step 3.)
+your way around a terminal? Skip to step 2.3.)
 
 ### Step 2.1 — Open a terminal
 
